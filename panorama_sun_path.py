@@ -249,9 +249,9 @@ print(f"Ray queries (and BVH building): {(t_end - t_beg):.2f} s")
 t_beg = time.perf_counter()
 mask_hit = (idx_tri != -1)
 mask_hit_2d = mask_hit.reshape(img_azim_2d.shape)
-rev_idx = np.argmax(mask_hit_2d[::-1, :], axis=0)
-last_idx = mask_hit_2d.shape[0] - 1 - rev_idx # type: ignore
-horizon_line = img_azim[last_idx]
+delta_elev = np.diff(img_elev[:2])
+horizon_line = img_elev[0] + (delta_elev / 2.0) \
+    + (mask_hit_2d.sum(axis=0) - 1) * delta_elev
 t_end = time.perf_counter()
 print(f"Horizon line computation: {(t_end - t_beg):.2f} s")
 
@@ -352,8 +352,7 @@ plt.pcolormesh(np.rad2deg(img_azim_2d), np.rad2deg(img_elev_2d), data_plot,
                shading="auto", cmap=plt.get_cmap("gray"), vmin=-0.25,
                vmax=1.25, zorder=2)
 # -----------------------------------------------------------------------------
-plt.plot(np.rad2deg(img_azim), np.rad2deg(horizon_line) - 10.0, lw=2.5,
-         color="black")
+plt.plot(np.rad2deg(img_azim), np.rad2deg(horizon_line), lw=2.5, color="black")
 # -----------------------------------------------------------------------------
 sun_paths = aux.solar_paths_for_days(observer, days=days, freq="5min")
 for label, df in sun_paths.items():
@@ -381,4 +380,3 @@ Path("plots").mkdir(parents=True, exist_ok=True)
 file_plot = f"plots/{observer['name'].replace(" ", "_")}_{dem_type}.png"
 plt.savefig(file_plot, dpi=300, bbox_inches="tight")
 plt.close()
-
